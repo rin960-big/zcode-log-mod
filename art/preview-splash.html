@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-splash-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <title>splash preview</title>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; }
+      /* fake acrylic-ish desktop behind the window for preview only */
+      body { background: linear-gradient(135deg, #3a6073, #16222a 60%, #6b3a3a); }
+      #root { position: fixed; inset: 0; opacity: 0; background: #161616; transition: opacity 0.16s ease; }
+      body.zcode-startup-ready #root { opacity: 1; }
+
+      html[data-splash-theme="dark"] { --splash-bg: #161616; }
+      html[data-splash-theme="light"] { --splash-bg: #f8f8f8; }
+
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        transition: opacity 0.16s ease;
+      }
+
+      body.zcode-startup-ready #loading {
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.16s ease 0.17s;
+      }
+
+      .splash-flood {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: var(--splash-bg);
+        clip-path: circle(0% at 50% 51%);
+        animation: splash-flood 0.45s cubic-bezier(0.3, 0, 0.7, 1) 1.05s forwards;
+      }
+
+      .startup-logo-shell {
+        position: relative;
+        z-index: 1;
+        width: 256px;
+        height: 218px;
+        opacity: 0;
+        transform: translateY(-6vh) scale(0.34);
+        transform-origin: center;
+        animation: log-approach 1.5s forwards;
+        will-change: transform, opacity;
+      }
+
+      .startup-logo { display: block; width: 100%; height: 100%; }
+
+      .log-rings {
+        transform-box: view-box;
+        transform-origin: 150px 132px;
+        animation: log-spin 1.5s cubic-bezier(0.5, 0, 1, 1) infinite;
+      }
+
+      @keyframes log-approach {
+        0% { opacity: 0; transform: translateY(-6vh) scale(0.34); animation-timing-function: ease-out; }
+        14% { opacity: 1; }
+        20% { transform: translateY(-5vh) scale(0.42); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+        66% { transform: translateY(1.5vh) scale(2.1); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
+        100% { opacity: 1; transform: translateY(5vh) scale(16); }
+      }
+
+      @keyframes log-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(1440deg); }
+      }
+
+      @keyframes splash-flood {
+        from { clip-path: circle(0% at 50% 51%); }
+        to { clip-path: circle(120% at 50% 51%); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .startup-logo-shell { opacity: 1; transform: none; animation: none; }
+        .log-rings { animation: none; }
+        .splash-flood { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="loading" role="status" aria-busy="true" aria-label="Loading...">
+      <div class="splash-flood" aria-hidden="true"></div>
+      <div class="startup-logo-shell" aria-hidden="true">
+        <svg class="startup-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 218" aria-hidden="true">
+          <defs>
+            <linearGradient id="log-bark" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#7b4f2a" />
+              <stop offset="1" stop-color="#5a3a1d" />
+            </linearGradient>
+            <radialGradient id="log-wood" cx="0.42" cy="0.45" r="0.7">
+              <stop offset="0" stop-color="#f2dbab" />
+              <stop offset="1" stop-color="#d6a967" />
+            </radialGradient>
+            <clipPath id="log-bark-clip">
+              <path d="M188 66.64L89.7 27.9A60 60 0 0 0 29.7 131.1L112 197.36A76 76 0 0 0 188 66.64Z" />
+            </clipPath>
+          </defs>
+          <ellipse class="log-shadow" cx="128" cy="207" rx="88" ry="10" fill="#000" fill-opacity="0.35" />
+          <path class="log-body" d="M188 66.64L89.7 27.9A60 60 0 0 0 29.7 131.1L112 197.36A76 76 0 0 0 188 66.64Z" fill="url(#log-bark)" stroke="#3f2812" stroke-width="2" />
+          <g class="log-bark" clip-path="url(#log-bark-clip)" fill="none" stroke="#3f2812" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round">
+            <path d="M119 98Q80 70 36 58" />
+            <path d="M142 86Q104 56 60 36" />
+            <path d="M133 124Q94 96 46 82" />
+            <path d="M122 146Q88 122 42 110" />
+          </g>
+          <circle cx="150" cy="132" r="76" fill="#5a3a1d" stroke="#3f2812" stroke-width="2" />
+          <circle cx="150" cy="132" r="66" fill="url(#log-wood)" />
+          <g class="log-rings">
+            <g fill="none" stroke="#c4955a" stroke-linecap="round">
+              <circle cx="140" cy="141" r="11" stroke-width="3.4" />
+              <circle cx="142" cy="139.5" r="23" stroke-width="3" />
+              <circle cx="144" cy="138" r="35" stroke-width="3.4" stroke-dasharray="150 12" />
+              <circle cx="146" cy="136.5" r="47" stroke-width="3" />
+              <circle cx="147" cy="135.5" r="57" stroke-width="3.6" stroke-dasharray="210 16" />
+            </g>
+            <path d="M140 141L168 114L195 88" fill="none" stroke="#5a3a1d" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="140" cy="141" r="5.5" fill="#8a5427" />
+            <circle cx="178" cy="166" r="5" fill="#8a5427" />
+          </g>
+          <path d="M88 109A66 66 0 0 1 138.5 67" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="5" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+    <script>
+      // preview-only helpers: #t=<ms> seeks all animations, #scale=<n> shows a static icon, #theme=dark|light
+      const h = new URLSearchParams(location.hash.slice(1));
+      if (h.has("theme")) document.documentElement.dataset.splashTheme = h.get("theme");
+      if (h.has("scale")) {
+        const s = document.querySelector(".startup-logo-shell");
+        s.style.animation = "none";
+        s.style.opacity = 1;
+        s.style.transform = `scale(${h.get("scale")})`;
+        document.querySelector(".splash-flood").style.display = "none";
+      }
+      if (h.has("t")) {
+        document.getAnimations().forEach((a) => { a.pause(); a.currentTime = Number(h.get("t")); });
+      }
+    </script>
+  </body>
+</html>

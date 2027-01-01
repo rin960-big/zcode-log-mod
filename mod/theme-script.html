@@ -1,0 +1,14 @@
+    <script>
+      // 开机画面要在 React 加载前就知道当前主题，这里同步读取持久化的主题值（键名与应用内的 zcode-theme 一致）。
+      (function () {
+        var theme = 'zai-dark';
+        try {
+          theme = localStorage.getItem('zcode-theme') || 'zai-dark';
+        } catch (e) {}
+        var dark =
+          theme === 'zai-dark' ||
+          theme === 'dark' ||
+          (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-splash-theme', dark ? 'dark' : 'light');
+      })();
+    </script>

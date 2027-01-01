@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN" data-splash-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZCode 滚木开机动画 · 预览</title>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; }
+      /* 背景全程与应用主题色保持一致（深色 #161616 / 浅色 #f8f8f8） */
+      body {
+        background: var(--splash-bg);
+        font: 13px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+        overflow: hidden;
+      }
+      #root {
+        position: fixed;
+        inset: 0;
+        opacity: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(127, 127, 127, 0.9);
+        background: var(--splash-bg);
+        transition: opacity 0.16s ease;
+        user-select: none;
+      }
+      body.zcode-startup-ready #root { opacity: 1; }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 12px;
+        background: rgba(20, 20, 20, 0.85);
+        color: #eee;
+      }
+      .bar button {
+        padding: 6px 14px;
+        border: 1px solid #555;
+        border-radius: 6px;
+        background: #2a2a2a;
+        color: #eee;
+        font: inherit;
+        cursor: pointer;
+      }
+      .bar button:hover { background: #3a3a3a; }
+      .bar button[aria-pressed="true"] { background: #3b82f6; border-color: #93c5fd; }
+      .bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+      .bar .t { margin-left: auto; font-variant-numeric: tabular-nums; color: #aaa; }
+      .bar .note { flex-basis: 100%; color: #999; font-size: 12px; }
+      html,
+      body,
+      #root {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* 滚木开机画面：全程使用与应用一致的主题纯色背景与前景色（深色 #161616 / 浅色 #f8f8f8）。 */
+      html[data-splash-theme='dark'] {
+        --splash-bg: #161616;
+        --splash-fg: #f5f5f5;
+      }
+
+      html[data-splash-theme='light'] {
+        --splash-bg: #f8f8f8;
+        --splash-fg: #171717;
+      }
+
+      html,
+      body {
+        background: var(--splash-bg);
+      }
+
+      #root {
+        opacity: 0;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.zcode-startup-ready #root {
+        opacity: 1;
+      }
+
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--splash-bg);
+        overflow: hidden;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* 等 #root 淡入完成后再淡出遮罩，保证无缝交接。 */
+      body.zcode-startup-ready #loading {
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease 0.23s;
+      }
+
+      /* 背景已全程统一为应用主题色，不再用放大圆遮盖换背景（保留节点以兼容校验脚本）。 */
+      .splash-flood {
+        display: none;
+      }
+
+      /* 入口脚本监听这个元素的 animationend 来交接给 React：它的动画只能在最后结束，
+         子元素的动画也都持续到 1.6s 之后（运动部分在前面就完成），这样不会提前触发交接。 */
+      .startup-logo-shell {
+        position: relative;
+        z-index: 1;
+        width: 256px;
+        height: 218px;
+        animation: log-approach 1.6s forwards;
+        will-change: transform, opacity;
+      }
+
+      .startup-logo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        will-change: transform, opacity;
+      }
+
+      /* 下方品牌文字：总宽精准对齐 logo 视觉宽度（236px），三字等大 56px，与 34px 字距及上下留白构成黄金比例（56 / 34 ≈ 1.618）。 */
+      .splash-title {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 236px;
+        margin-top: 28px;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+        font-size: 56px;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--splash-fg);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: splash-title 1.6s both;
+      }
+
+      .splash-char {
+        display: inline-block;
+        line-height: 1;
+      }
+
+      /* 三根滚木错峰以弧线翻滚入场并带柔和物理过冲回正：顶横从左上来，斜木沿轴从右上来，底横从右下来。 */
+      .log-top {
+        transform-origin: 88px 25px;
+        animation: log-in-top 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .log-diag {
+        transform-origin: 122px 118px;
+        animation: log-in-diag 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+      }
+
+      .log-bottom {
+        transform-origin: 178px 193px;
+        animation: log-in-bottom 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+      }
+
+      /* 端面年轮在各自 3D 透视投影容器内绕局部圆心 (0, 0) 匀速连续自转（无限动画不会触发 animationend）。 */
+      .log-rings {
+        transform-box: view-box;
+        transform-origin: 0px 0px;
+        animation: log-spin 1.4s linear infinite;
+      }
+
+      .log-diag .log-rings {
+        animation-duration: 2s;
+      }
+
+      .log-bottom .log-rings {
+        animation-direction: reverse;
+      }
+
+      @keyframes log-in-top {
+        0% {
+          opacity: 0;
+          transform: translate3d(-64vw, -6vh, 0) rotate(-360deg) scale(0.76);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        42% {
+          transform: translate3d(5px, 1.5px, 0) rotate(3.2deg) scale(1.015);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        54%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-in-diag {
+        0% {
+          opacity: 0;
+          transform: translate3d(36vw, -54vh, 0) rotate(-210deg) scale(0.78);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        43% {
+          transform: translate3d(-3.5px, 4.5px, 0) rotate(2.4deg) scale(1.012);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        55%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-in-bottom {
+        0% {
+          opacity: 0;
+          transform: translate3d(64vw, 6vh, 0) rotate(360deg) scale(0.76);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        42% {
+          transform: translate3d(-5px, -1.5px, 0) rotate(-3.2deg) scale(1.015);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        54%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-spin {
+        from {
+          transform: rotate(0deg);
+        }
+
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* 拼合后顺接惯性微弹呼吸，再轻缩蓄力，最后加速冲向镜头并柔滑淡出融入背景。 */
+      @keyframes log-approach {
+        0%,
+        48% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        57% {
+          transform: translate3d(0, 0, 0) scale(1.032);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        68% {
+          opacity: 1;
+          transform: translate3d(0, -3px, 0) scale(0.91);
+          animation-timing-function: cubic-bezier(0.58, 0, 0.85, 0.25);
+        }
+
+        78% {
+          opacity: 1;
+          animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+        }
+
+        97% {
+          opacity: 0;
+        }
+
+        100% {
+          opacity: 0;
+          transform: translate3d(0, 3vh, 0) scale(9.5);
+        }
+      }
+
+      /* 文字在三根木头即将合体时轻盈上浮显现，在 Z 冲向镜头前顺势向下微退淡出，避免与放大后的 Z 重叠。 */
+      @keyframes splash-title {
+        0%,
+        28% {
+          opacity: 0;
+          transform: translate3d(0, 14px, 0) scale(0.96);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        54% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: linear;
+        }
+
+        66% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+        }
+
+        75%,
+        100% {
+          opacity: 0;
+          transform: translate3d(0, 12px, 0) scale(0.96);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .startup-logo-shell,
+        .log-top,
+        .log-diag,
+        .log-bottom,
+        .log-rings,
+        .splash-flood,
+        .splash-title {
+          animation: none;
+        }
+
+        .splash-title {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+    </style>
+  </head>
+  <body>
+    <div id="root"><span>← 这里是 ZCode 界面淡入的位置（预览里用纯色代替）</span></div>
+    <div class="bar">
+      <button id="replay">▶ 重播</button>
+      <button id="theme" aria-pressed="false">切换深色 / 浅色</button>
+      <label><input type="checkbox" id="slow" /> 0.25× 慢放</label>
+      <label><input type="checkbox" id="loop" /> 循环</label>
+      <span class="t" id="clock">0.00 s</span>
+      <span class="note">背景与应用主题色一致（深色 #161616 / 浅色 #f8f8f8），按 F5 也会重播。</span>
+    </div>
+    <script>
+      const SPLASH = "    <div id=\"loading\" class=\"[app-region:drag]\" role=\"status\" aria-busy=\"true\" aria-label=\"Loading...\">\n      <div class=\"splash-flood\" aria-hidden=\"true\"></div>\n      <div class=\"startup-logo-shell\" aria-hidden=\"true\">\n        <!-- 三根滚木对应 GLM logo \"Z\" 的三个笔画：统一 3D 侧视透视圆柱（端面压扁比 0.35），各自翻滚入场。 -->\n        <svg\n          class=\"startup-logo log log-top\"\n          xmlns=\"http://www.w3.org/2000/svg\"\n          viewBox=\"0 0 256 218\"\n          aria-hidden=\"true\"\n        >\n          <defs>\n            <linearGradient id=\"lg-top-bark\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n              <stop offset=\"0\" stop-color=\"#5a3a1d\" />\n              <stop offset=\"0.28\" stop-color=\"#b07843\" />\n              <stop offset=\"0.65\" stop-color=\"#7b4f2a\" />\n              <stop offset=\"1\" stop-color=\"#3e2510\" />\n            </linearGradient>\n            <radialGradient id=\"rg-top-wood\" cx=\"0.4\" cy=\"0.4\" r=\"0.7\">\n              <stop offset=\"0\" stop-color=\"#f2dbab\" />\n              <stop offset=\"1\" stop-color=\"#d6a967\" />\n            </radialGradient>\n            <clipPath id=\"cp-top\">\n              <path d=\"M16.6 6H168.5L140 44H16.6Z\" />\n            </clipPath>\n          </defs>\n          <path\n            d=\"M16.6 6H168.5L140 44H16.6Z\"\n            fill=\"url(#lg-top-bark)\"\n            stroke=\"#3f2812\"\n            stroke-width=\"2\"\n            stroke-linejoin=\"round\"\n          />\n          <g\n            clip-path=\"url(#cp-top)\"\n            fill=\"none\"\n            stroke=\"#3f2812\"\n            stroke-opacity=\"0.38\"\n            stroke-width=\"1.5\"\n            stroke-linecap=\"round\"\n          >\n            <path d=\"M24 16Q90 14 156 16\" />\n            <path d=\"M24 25Q86 27 148 25\" />\n            <path d=\"M24 34Q90 32 140 34\" />\n          </g>\n          <g transform=\"translate(154.25 25) rotate(36.87)\">\n            <ellipse\n              cx=\"0\"\n              cy=\"0\"\n              rx=\"4.2\"\n              ry=\"23.75\"\n              fill=\"url(#rg-top-wood)\"\n              stroke=\"#3f2812\"\n              stroke-width=\"1.5\"\n            />\n            <ellipse\n              cx=\"0\"\n              cy=\"0\"\n              rx=\"2\"\n              ry=\"14.5\"\n              fill=\"none\"\n              stroke=\"#c4955a\"\n              stroke-opacity=\"0.7\"\n              stroke-width=\"1.2\"\n            />\n          </g>\n          <ellipse cx=\"16.6\" cy=\"25\" rx=\"6.65\" ry=\"19\" fill=\"#5a3a1d\" stroke=\"#3f2812\" stroke-width=\"1.8\" />\n          <ellipse cx=\"16.6\" cy=\"25\" rx=\"5.3\" ry=\"15.8\" fill=\"url(#rg-top-wood)\" />\n          <g transform=\"translate(16.6 25) scale(0.35 1)\">\n            <g class=\"log-rings\">\n              <g fill=\"none\" stroke=\"#c4955a\" stroke-width=\"2.2\">\n                <circle cx=\"0.8\" cy=\"0.8\" r=\"5.2\" />\n                <circle cx=\"0.5\" cy=\"0.5\" r=\"10.4\" />\n              </g>\n              <circle cx=\"0.8\" cy=\"0.8\" r=\"2.1\" fill=\"#8a5427\" />\n            </g>\n          </g>\n        </svg>\n        <svg\n          class=\"startup-logo log log-diag\"\n          xmlns=\"http://www.w3.org/2000/svg\"\n          viewBox=\"0 0 256 218\"\n          aria-hidden=\"true\"\n        >\n          <defs>\n            <linearGradient\n              id=\"lg-diag-bark\"\n              gradientUnits=\"userSpaceOnUse\"\n              x1=\"122.2\"\n              y1=\"96.4\"\n              x2=\"163.8\"\n              y2=\"127.6\"\n            >\n              <stop offset=\"0\" stop-color=\"#5a3a1d\" />\n              <stop offset=\"0.28\" stop-color=\"#b07843\" />\n              <stop offset=\"0.65\" stop-color=\"#7b4f2a\" />\n              <stop offset=\"1\" stop-color=\"#3e2510\" />\n            </linearGradient>\n            <radialGradient id=\"rg-diag-wood\" cx=\"0.42\" cy=\"0.45\" r=\"0.7\">\n              <stop offset=\"0\" stop-color=\"#f2dbab\" />\n              <stop offset=\"1\" stop-color=\"#d6a967\" />\n            </radialGradient>\n            <clipPath id=\"cp-diag\">\n              <path d=\"M230.4 38.8L104 207.4H39L188.8 7.6Z\" />\n            </clipPath>\n          </defs>\n          <path\n            d=\"M230.4 38.8L104 207.4H39L188.8 7.6Z\"\n            fill=\"url(#lg-diag-bark)\"\n            stroke=\"#3f2812\"\n            stroke-width=\"2\"\n            stroke-linejoin=\"round\"\n          />\n          <g\n            clip-path=\"url(#cp-diag)\"\n            fill=\"none\"\n            stroke=\"#3f2812\"\n            stroke-opacity=\"0.38\"\n            stroke-width=\"1.6\"\n            stroke-linecap=\"round\"\n          >\n            <path d=\"M218.4 29.8Q152 122 86 207.4\" />\n            <path d=\"M209.6 23.2Q141 118 71.5 207.4\" />\n            <path d=\"M200.8 16.6Q129 108 57 207.4\" />\n          </g>\n          <ellipse\n            cx=\"71.5\"\n            cy=\"207.4\"\n            rx=\"32.5\"\n            ry=\"4.6\"\n            fill=\"url(#rg-diag-wood)\"\n            stroke=\"#3f2812\"\n            stroke-width=\"1.5\"\n          />\n          <ellipse\n            cx=\"71.5\"\n            cy=\"207.4\"\n            rx=\"21\"\n            ry=\"2.2\"\n            fill=\"none\"\n            stroke=\"#c4955a\"\n            stroke-opacity=\"0.7\"\n            stroke-width=\"1.2\"\n          />\n          <g transform=\"translate(209.6 23.2) rotate(36.87)\">\n            <ellipse cx=\"0\" cy=\"0\" rx=\"26\" ry=\"9.1\" fill=\"#5a3a1d\" stroke=\"#3f2812\" stroke-width=\"2\" />\n            <ellipse cx=\"0\" cy=\"0\" rx=\"22.5\" ry=\"7.88\" fill=\"url(#rg-diag-wood)\" />\n            <g transform=\"scale(1 0.35)\">\n              <g class=\"log-rings\">\n                <g fill=\"none\" stroke=\"#c4955a\" stroke-linecap=\"round\">\n                  <circle cx=\"-3\" cy=\"2\" r=\"4.5\" stroke-width=\"2.4\" />\n                  <circle cx=\"-2.2\" cy=\"1.5\" r=\"9\" stroke-width=\"2.2\" />\n                  <circle cx=\"-1.5\" cy=\"1\" r=\"13.5\" stroke-width=\"2.4\" stroke-dasharray=\"58 7\" />\n                  <circle cx=\"-0.8\" cy=\"0.5\" r=\"17.5\" stroke-width=\"2.2\" />\n                  <circle cx=\"-0.3\" cy=\"0.2\" r=\"20.4\" stroke-width=\"2.4\" stroke-dasharray=\"94 9\" />\n                </g>\n                <path\n                  d=\"M-3 2L9 -8L14 -13\"\n                  fill=\"none\"\n                  stroke=\"#5a3a1d\"\n                  stroke-width=\"2.4\"\n                  stroke-linecap=\"round\"\n                />\n                <circle cx=\"-3\" cy=\"2\" r=\"2.6\" fill=\"#8a5427\" />\n                <circle cx=\"9.5\" cy=\"8.5\" r=\"2.1\" fill=\"#8a5427\" />\n              </g>\n            </g>\n          </g>\n        </svg>\n        <svg\n          class=\"startup-logo log log-bottom\"\n          xmlns=\"http://www.w3.org/2000/svg\"\n          viewBox=\"0 0 256 218\"\n          aria-hidden=\"true\"\n        >\n          <defs>\n            <linearGradient id=\"lg-bottom-bark\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n              <stop offset=\"0\" stop-color=\"#5a3a1d\" />\n              <stop offset=\"0.28\" stop-color=\"#b07843\" />\n              <stop offset=\"0.65\" stop-color=\"#7b4f2a\" />\n              <stop offset=\"1\" stop-color=\"#3e2510\" />\n            </linearGradient>\n            <radialGradient id=\"rg-bottom-wood\" cx=\"0.4\" cy=\"0.4\" r=\"0.7\">\n              <stop offset=\"0\" stop-color=\"#f2dbab\" />\n              <stop offset=\"1\" stop-color=\"#d6a967\" />\n            </radialGradient>\n            <clipPath id=\"cp-bottom\">\n              <path d=\"M239.4 174H150.5L122 212H239.4Z\" />\n            </clipPath>\n          </defs>\n          <path\n            d=\"M239.4 174H150.5L122 212H239.4Z\"\n            fill=\"url(#lg-bottom-bark)\"\n            stroke=\"#3f2812\"\n            stroke-width=\"2\"\n            stroke-linejoin=\"round\"\n          />\n          <g\n            clip-path=\"url(#cp-bottom)\"\n            fill=\"none\"\n            stroke=\"#3f2812\"\n            stroke-opacity=\"0.38\"\n            stroke-width=\"1.5\"\n            stroke-linecap=\"round\"\n          >\n            <path d=\"M148 184Q190 182 232 184\" />\n            <path d=\"M140 193Q186 195 232 193\" />\n            <path d=\"M132 202Q184 200 232 202\" />\n          </g>\n          <g transform=\"translate(136.25 193) rotate(36.87)\">\n            <ellipse\n              cx=\"0\"\n              cy=\"0\"\n              rx=\"4.2\"\n              ry=\"23.75\"\n              fill=\"url(#rg-bottom-wood)\"\n              stroke=\"#3f2812\"\n              stroke-width=\"1.5\"\n            />\n            <ellipse\n              cx=\"0\"\n              cy=\"0\"\n              rx=\"2\"\n              ry=\"14.5\"\n              fill=\"none\"\n              stroke=\"#c4955a\"\n              stroke-opacity=\"0.7\"\n              stroke-width=\"1.2\"\n            />\n          </g>\n          <ellipse cx=\"239.4\" cy=\"193\" rx=\"6.65\" ry=\"19\" fill=\"#5a3a1d\" stroke=\"#3f2812\" stroke-width=\"1.8\" />\n          <ellipse cx=\"239.4\" cy=\"193\" rx=\"5.3\" ry=\"15.8\" fill=\"url(#rg-bottom-wood)\" />\n          <g transform=\"translate(239.4 193) scale(0.35 1)\">\n            <g class=\"log-rings\">\n              <g fill=\"none\" stroke=\"#c4955a\" stroke-width=\"2.2\">\n                <circle cx=\"-0.8\" cy=\"0.8\" r=\"5.2\" />\n                <circle cx=\"-0.5\" cy=\"0.5\" r=\"10.4\" />\n              </g>\n              <circle cx=\"-0.8\" cy=\"0.8\" r=\"2.1\" fill=\"#8a5427\" />\n            </g>\n          </g>\n        </svg>\n      </div>\n      <div class=\"splash-title\" aria-hidden=\"true\">\n        <span class=\"splash-char splash-char-1\">滚</span>\n        <span class=\"splash-char splash-char-2\">了</span>\n        <span class=\"splash-char splash-char-3\">木</span>\n      </div>\n    </div>\n";
+      let rate = 1, looping = false, loopTimer = null, clock = null;
+
+      function start() {
+        clearTimeout(loopTimer); cancelAnimationFrame(clock);
+        document.body.classList.remove("zcode-startup-ready");
+        document.getElementById("loading")?.remove();
+        document.body.insertAdjacentHTML("afterbegin", SPLASH);
+
+        // ---- 以下交接逻辑照搬 ZCode 渲染端入口脚本（out/renderer/assets/index-*.js），只把兜底超时按慢放倍率拉长 ----
+        var b = document.querySelector(".startup-logo-shell"),
+            x = document.getElementById("loading"),
+            Pt = window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            C = false, w = false, T = false,
+            E = () => { C || !w || !T || (C = true, document.body.classList.add("zcode-startup-ready"), window.setTimeout(() => x?.remove(), 500 / rate)); },
+            D = () => { w = true; E(); },
+            O = () => { T = true; E(); };
+        Pt || !b ? D() : (b.addEventListener("animationend", D, { once: true }), window.setTimeout(D, 2e3 / rate));
+        // 真实情况下 React 挂载完成后派发 zcode-react-startup-ready；这里假设 0.4 秒就绪
+        window.setTimeout(O, 400 / rate);
+        // ---------------------------------------------------------------------------------------------------------
+
+        document.getAnimations().forEach((a) => { a.playbackRate = rate; });
+        // 调试用：地址后面加 #t=1000 可以定格在指定毫秒
+        const seek = new URLSearchParams(location.hash.slice(1)).get("t");
+        if (seek !== null) document.getAnimations().forEach((a) => { a.pause(); a.currentTime = Number(seek); });
+        const t0 = performance.now();
+        const tick = () => {
+          const s = ((performance.now() - t0) / 1000) * rate;
+          document.getElementById("clock").textContent = s.toFixed(2) + " s";
+          if (s < 2.4) clock = requestAnimationFrame(tick);
+        };
+        tick();
+        if (looping) loopTimer = setTimeout(start, 3000 / rate);
+      }
+
+      document.getElementById("replay").onclick = start;
+      document.getElementById("slow").onchange = (e) => { rate = e.target.checked ? 0.25 : 1; start(); };
+      document.getElementById("loop").onchange = (e) => { looping = e.target.checked; start(); };
+      document.getElementById("theme").onclick = (e) => {
+        const next = document.documentElement.getAttribute("data-splash-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-splash-theme", next);
+        e.target.setAttribute("aria-pressed", String(next === "light"));
+        e.target.textContent = next === "light" ? "当前：浅色（白色）" : "切换深色 / 浅色";
+        start();
+      };
+      start();
+    </script>
+  </body>
+</html>

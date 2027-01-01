@@ -1,0 +1,10 @@
+# 生成的修改版 asar（~380MB，包含原版客户端文件，勿提交）
+dist/
+
+# 从原版 asar 抽取的对照文件（含原版客户端源码，勿提交）
+orig/
+
+# 临时预览与校验产物
+art/_preview.html
+art/_render-glm.html
+preview/z_*.png

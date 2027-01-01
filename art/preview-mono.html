@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>mono z-logs preview</title>
+    <style>
+      body { margin: 0; font: 12px system-ui; }
+      .row { display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
+      .dark { background: #161616; color: #fff; }
+      .light { background: #f8f8f8; color: #111; }
+      .orig { opacity: 0.35; }
+      span { display: inline-flex; align-items: center; }
+    </style>
+  </head>
+  <body>
+    <script>
+      const ORIG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 218" fill="none"><path fill="currentColor" d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"/><path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z"/><path fill="currentColor" d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"/></svg>`;
+      const Z = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 218" fill="none"><path fill="currentColor" d="M22.4 0A16 16 0 0 0 22.4 32ZM25.4 0H134.4L104 32H25.4ZM214.9 58.5A42 42 0 0 0 146.3 10.1ZM213.2 61L102.4 217.7H0L144.6 12.5ZM233.6 185.7A16 16 0 0 1 233.6 217.7ZM230.6 185.7H152L121.6 217.7H230.6Z"/></svg>`;
+      for (const theme of ["dark", "light"]) {
+        const row = document.createElement("div");
+        row.className = `row ${theme}`;
+        row.innerHTML = [13, 20, 32, 56, 96, 150]
+          .map((w) => `<span style="width:${w}px">${Z.replace("<svg ", `<svg width="${w}" `)}</span>`)
+          .join("") + `<span class="orig" style="width:56px">${ORIG.replace("<svg ", '<svg width="56" ')}</span><span>z-logs / ${theme}</span>`;
+        document.body.appendChild(row);
+      }
+    </script>
+  </body>
+</html>

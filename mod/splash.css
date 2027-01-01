@@ -1,0 +1,293 @@
+      html,
+      body,
+      #root {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* 滚木开机画面：全程使用与应用一致的主题纯色背景与前景色（深色 #161616 / 浅色 #f8f8f8）。 */
+      html[data-splash-theme='dark'] {
+        --splash-bg: #161616;
+        --splash-fg: #f5f5f5;
+      }
+
+      html[data-splash-theme='light'] {
+        --splash-bg: #f8f8f8;
+        --splash-fg: #171717;
+      }
+
+      html,
+      body {
+        background: var(--splash-bg);
+      }
+
+      #root {
+        opacity: 0;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.zcode-startup-ready #root {
+        opacity: 1;
+      }
+
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--splash-bg);
+        overflow: hidden;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* 等 #root 淡入完成后再淡出遮罩，保证无缝交接。 */
+      body.zcode-startup-ready #loading {
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease 0.23s;
+      }
+
+      /* 背景已全程统一为应用主题色，不再用放大圆遮盖换背景（保留节点以兼容校验脚本）。 */
+      .splash-flood {
+        display: none;
+      }
+
+      /* 入口脚本监听这个元素的 animationend 来交接给 React：它的动画只能在最后结束，
+         子元素的动画也都持续到 1.6s 之后（运动部分在前面就完成），这样不会提前触发交接。 */
+      .startup-logo-shell {
+        position: relative;
+        z-index: 1;
+        width: 256px;
+        height: 218px;
+        animation: log-approach 1.6s forwards;
+        will-change: transform, opacity;
+      }
+
+      .startup-logo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        will-change: transform, opacity;
+      }
+
+      /* 下方品牌文字：总宽精准对齐 logo 视觉宽度（236px），三字等大 56px，与 34px 字距及上下留白构成黄金比例（56 / 34 ≈ 1.618）。 */
+      .splash-title {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 236px;
+        margin-top: 28px;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+        font-size: 56px;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--splash-fg);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: splash-title 1.6s both;
+      }
+
+      .splash-char {
+        display: inline-block;
+        line-height: 1;
+      }
+
+      /* 三根滚木错峰以弧线翻滚入场并带柔和物理过冲回正：顶横从左上来，斜木沿轴从右上来，底横从右下来。 */
+      .log-top {
+        transform-origin: 88px 25px;
+        animation: log-in-top 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .log-diag {
+        transform-origin: 122px 118px;
+        animation: log-in-diag 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+      }
+
+      .log-bottom {
+        transform-origin: 178px 193px;
+        animation: log-in-bottom 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+      }
+
+      /* 端面年轮在各自 3D 透视投影容器内绕局部圆心 (0, 0) 匀速连续自转（无限动画不会触发 animationend）。 */
+      .log-rings {
+        transform-box: view-box;
+        transform-origin: 0px 0px;
+        animation: log-spin 1.4s linear infinite;
+      }
+
+      .log-diag .log-rings {
+        animation-duration: 2s;
+      }
+
+      .log-bottom .log-rings {
+        animation-direction: reverse;
+      }
+
+      @keyframes log-in-top {
+        0% {
+          opacity: 0;
+          transform: translate3d(-64vw, -6vh, 0) rotate(-360deg) scale(0.76);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        42% {
+          transform: translate3d(5px, 1.5px, 0) rotate(3.2deg) scale(1.015);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        54%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-in-diag {
+        0% {
+          opacity: 0;
+          transform: translate3d(36vw, -54vh, 0) rotate(-210deg) scale(0.78);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        43% {
+          transform: translate3d(-3.5px, 4.5px, 0) rotate(2.4deg) scale(1.012);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        55%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-in-bottom {
+        0% {
+          opacity: 0;
+          transform: translate3d(64vw, 6vh, 0) rotate(360deg) scale(0.76);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        42% {
+          transform: translate3d(-5px, -1.5px, 0) rotate(-3.2deg) scale(1.015);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        54%,
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        }
+      }
+
+      @keyframes log-spin {
+        from {
+          transform: rotate(0deg);
+        }
+
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* 拼合后顺接惯性微弹呼吸，再轻缩蓄力，最后加速冲向镜头并柔滑淡出融入背景。 */
+      @keyframes log-approach {
+        0%,
+        48% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        57% {
+          transform: translate3d(0, 0, 0) scale(1.032);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        68% {
+          opacity: 1;
+          transform: translate3d(0, -3px, 0) scale(0.91);
+          animation-timing-function: cubic-bezier(0.58, 0, 0.85, 0.25);
+        }
+
+        78% {
+          opacity: 1;
+          animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+        }
+
+        97% {
+          opacity: 0;
+        }
+
+        100% {
+          opacity: 0;
+          transform: translate3d(0, 3vh, 0) scale(9.5);
+        }
+      }
+
+      /* 文字在三根木头即将合体时轻盈上浮显现，在 Z 冲向镜头前顺势向下微退淡出，避免与放大后的 Z 重叠。 */
+      @keyframes splash-title {
+        0%,
+        28% {
+          opacity: 0;
+          transform: translate3d(0, 14px, 0) scale(0.96);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        54% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: linear;
+        }
+
+        66% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+        }
+
+        75%,
+        100% {
+          opacity: 0;
+          transform: translate3d(0, 12px, 0) scale(0.96);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .startup-logo-shell,
+        .log-top,
+        .log-diag,
+        .log-bottom,
+        .log-rings,
+        .splash-flood,
+        .splash-title {
+          animation: none;
+        }
+
+        .splash-title {
+          opacity: 1;
+          transform: none;
+        }
+      }
